@@ -1,0 +1,8 @@
+---
+
+mariadb_packages:
+  - mariadb-server
+  - phpmyadmin
+  - python3-mysqldb
+
+
