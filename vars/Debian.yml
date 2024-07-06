@@ -5,4 +5,5 @@ mariadb_packages:
   - phpmyadmin
   - python3-mysqldb
 
+mariadb_socket: /run/mysqld/mysqld.sock
 

@@ -6,21 +6,35 @@
 - include_tasks: debian.yml
   when: ansible_os_family == 'Debian'
 
+- name: Set MariaDB root password for 127.0.0.1, localhost
+  mysql_user:
+    name: root
+    password: "{{ mysql_root_password }}"
+    host: "{{ item }}"
+    login_user: root
+    login_unix_socket: "{{ mariadb_socket }}"
+    state: present
+  with_items:
+    - 127.0.0.1
+    - localhost
+  notify: Flush Priviliges
 
+- name: Remove all Anonymous users
+  mysql_user:
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+    name: ''
+    host_all: yes
+    state: absent
+  notify: Flush Priviliges
 
-- name: init script
-  mysql_query:
-    query: "-- set root password
-SET PASSWORD FOR 'root'@localhost = PASSWORD(\"132456789\");
--- delete anonymous users
-DELETE FROM mysql.user WHERE User='';
--- delete remote root capabilities
-DELETE FROM mysql.user WHERE User='root' AND Host NOT IN ('localhost', '127.0.0.1', '::1');
--- drop database 'test'
-DROP DATABASE IF EXISTS test;
--- also make sure there are lingering permissions to it
-DELETE FROM mysql.db WHERE Db='test' OR Db='test\\_%';
--- make changes immediately
-FLUSH PRIVILEGES;
-"
-
+- name: Remove test database
+  mysql_db:
+    login_user: "root"
+    login_password: "{{ mysql_root_password }}"
+    db: "test"
+    state: absent
+  register: remove_test_db
+  notify:
+    - Remove test database priviledges
+    - Flush Priviliges
