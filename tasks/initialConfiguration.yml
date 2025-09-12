@@ -1,0 +1,72 @@
+
+- name: Set MariaDB root password for 127.0.0.1, localhost
+  mysql_user:
+    name: root
+    password: "{{ mysql_root_password }}"
+    host: "{{ item }}"
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+    check_implicit_admin: true
+    login_unix_socket: "{{ mariadb_socket }}"
+    state: present
+  with_items:
+    - 127.0.0.1
+    - localhost
+  notify: Flush Priviliges
+
+- name: add admin user
+  mysql_user:
+    name: "{{ item.login }}"
+    password: "{{ item.pass }}"
+    priv: '*.*:ALL,GRANT'
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+    state: present
+  with_items: "{{ mariadbUser }}"
+  notify: Flush Priviliges
+
+
+- name: Remove all Anonymous users
+  mysql_user:
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+    name: ''
+    host_all: yes
+    state: absent
+  notify: Flush Priviliges
+
+- name: Remove test database
+  mysql_db:
+    login_user: "root"
+    login_password: "{{ mysql_root_password }}"
+    db: "test"
+    state: absent
+  register: remove_test_db
+  notify:
+    - Remove test database priviledges
+    - Flush Priviliges
+
+- name: listen to all address
+  lineinfile:
+    dest: /etc/mysql/mariadb.conf.d/50-server.cnf
+    backup: no
+    regexp: '^bind-address'
+    line: 'bind-address = 0.0.0.0 # modify by Ansible '
+  notify:
+    - reload mariadb
+
+
+- name: activate phpmyadmin
+  lineinfile:
+    dest: /etc/apache2/apache2.conf
+    create: yes
+    regexp: "^Include /etc/phpmyadmin/apache.conf"
+    line: "Include /etc/phpmyadmin/apache.conf"
+  when: test is defined
+  notify:
+    - reload apache
+
+- meta: flush_handlers
+
+
+

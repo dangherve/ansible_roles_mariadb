@@ -1,0 +1,70 @@
+- name: server-id
+  lineinfile:
+    dest: /etc/mysql/mariadb.conf.d/50-server.cnf
+    backup: no
+    regexp: '^#server-id '
+    line: 'server-id                 = {{serverId}} # modify by Ansible '
+  notify:
+    - reload mariadb
+
+- name: log
+  file:
+    path: /var/log/mysql/
+    state: directory
+    owner: mysql
+    group: mysql
+    mode: '0755'
+
+- name: log_bin
+  lineinfile:
+    dest: /etc/mysql/mariadb.conf.d/50-server.cnf
+    backup: no
+    regexp: '^#log_bin'
+    line: 'log_bin                 = /var/log/mysql/mysql-bin.log # modify by Ansible '
+  notify:
+    - reload mariadb
+
+- name: replica user
+  mysql_user:
+    name: "replica"
+    password: "{{replicaPw}}"
+    host: "%"
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+    priv:
+      "*.*": "replication slave "
+
+- name: stop slave
+  mysql_query:
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+    query: stop slave;
+    single_transaction: true
+
+- name: get data
+  mysql_query:
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+    query: show master status
+    single_transaction: true
+  register: result
+
+- meta: flush_handlers
+
+
+- name: register master
+  mysql_query:
+    login_user: root
+    login_password: "{{ rootSlave }}"
+    query: "CHANGE MASTER TO MASTER_HOST='{{master}}', MASTER_USER='replica', MASTER_PASSWORD='{{replicaPw}}', MASTER_LOG_FILE='{{result.query_result[0][0].File}}', MASTER_LOG_POS={{result.query_result[0][0].Position}};"
+    single_transaction: true
+  delegate_to: "{{slave}}"
+
+- name: start slave
+  mysql_query:
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+    query: start slave;
+    single_transaction: true
+
+

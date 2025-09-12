@@ -4,3 +4,9 @@
 - name: Flush Priviliges
   command: mysql -u root -p{{ mysql_root_password }} -e "FLUSH PRIVILEGES"
 
+- name: reload mariadb
+  action: service name=mariadb state=restarted
+
+- name: reload apache
+  action: service name=apache2 state=restarted
+
