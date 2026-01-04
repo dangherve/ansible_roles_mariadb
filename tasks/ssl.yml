@@ -1,0 +1,71 @@
+- name: Ensure ssl-cert group exists
+  group:
+    name: ssl-cert
+    state: present
+
+- name: Add mysql user to ssl-cert group
+  user:
+    name: mysql
+    groups: ssl-cert
+    append: true
+
+- name: Set group ownership on /etc/letsencrypt
+  file:
+    path: /etc/letsencrypt
+    group: ssl-cert
+    recurse: true
+
+- name: Set directory permissions for letsencrypt paths
+  file:
+    path: "{{ item }}"
+    mode: "0750"
+  loop:
+    - /etc/letsencrypt
+    - /etc/letsencrypt/live
+    - /etc/letsencrypt/archive
+
+
+- name: File
+  debug:
+    msg: "{{ ssl_dir }}{{ mariaDBmaster }}/privkey.pem"
+
+- name: Set private key permissions
+  file:
+    path: "{{ ssl_dir }}{{ mariaDBmaster }}/privkey.pem"
+    mode: "0640"
+    follow: true
+  become: yes
+
+
+- name: ssl-ca
+  lineinfile:
+    dest: /etc/mysql/mariadb.conf.d/50-server.cnf
+    backup: no
+    regexp: 'ssl-ca'
+    line: '#ssl-ca =  NOT USEFULL USE letencrypt certificate # modify by Ansible'
+  notify:
+    - reload mariadb
+
+- name: ssl-cert
+  lineinfile:
+    dest: /etc/mysql/mariadb.conf.d/50-server.cnf
+    backup: no
+    regexp: 'ssl-cert'
+    line: 'ssl-cert = {{ ssl_dir }}{{ mariaDBmaster }}/fullchain.pem # modify by Ansible'
+  notify:
+    - reload mariadb
+
+- name: ssl-key
+  lineinfile:
+    dest: /etc/mysql/mariadb.conf.d/50-server.cnf
+    backup: no
+    regexp: 'ssl-key'
+    line: 'ssl-key = {{ ssl_dir }}{{ mariaDBmaster }}/privkey.pem # modify by Ansible'
+  notify:
+    - reload mariadb
+
+- name: started mariadb
+  service: name=mariadb state=started
+
+
+
