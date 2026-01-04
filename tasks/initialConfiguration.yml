@@ -1,11 +1,14 @@
 
+- debug:
+    msg: "************************Initial configuration************************"
+
 - name: Set MariaDB root password for 127.0.0.1, localhost
   mysql_user:
     name: root
     password: "{{ mysql_root_password }}"
     host: "{{ item }}"
     login_user: root
-    login_password: "{{ mysql_root_password }}"
+    login_password: "{{ mysql_root_password | default(omit) }}"
     check_implicit_admin: true
     login_unix_socket: "{{ mariadb_socket }}"
     state: present
@@ -55,16 +58,14 @@
   notify:
     - reload mariadb
 
+- name: Enable phpmyadmin
+  file:
+   src: /etc/phpmyadmin/apache.conf
+   dest: /etc/apache2/conf-enabled/phpmyadmin.conf
+   state: link
+  when: ApachePhpMyadmin is defined
+  notify: reload apache
 
-- name: activate phpmyadmin
-  lineinfile:
-    dest: /etc/apache2/apache2.conf
-    create: yes
-    regexp: "^Include /etc/phpmyadmin/apache.conf"
-    line: "Include /etc/phpmyadmin/apache.conf"
-  when: test is defined
-  notify:
-    - reload apache
 
 - meta: flush_handlers
 
