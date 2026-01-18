@@ -1,4 +1,5 @@
 - name: Install mariadb
   apt: name={{ mariadb_packages }} state=present update_cache=yes
 
-
+- name: Install phpmyadmin
+  apt: name={{ phpmyadmin_packages }} state=present update_cache=yes

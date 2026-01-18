@@ -1,9 +1,23 @@
+
+
+- debug:
+    msg: "************************Duplication************************"
+
+- name: check mariadb started
+  service:
+    name: mariadb
+    state: started
+
+
+- include_tasks: reset.yml
+  when: reset is defined
+
 - name: server-id
   lineinfile:
     dest: /etc/mysql/mariadb.conf.d/50-server.cnf
     backup: no
-    regexp: '^#server-id '
-    line: 'server-id                 = {{serverId}} # modify by Ansible '
+    regexp: 'server-id '
+    line: 'server-id               = {{ serverId }} # modify by Ansible '
   notify:
     - reload mariadb
 
@@ -24,6 +38,26 @@
   notify:
     - reload mariadb
 
+
+- name: relay
+  lineinfile:
+    dest: /etc/mysql/mariadb.conf.d/50-server.cnf
+    backup: no
+    regexp: '^#log_bin'
+    line: 'log_bin                 = /var/log/mysql/relay-bin.log # modify by Ansible '
+  notify:
+    - reload mariadb
+
+- name: log-slave-updates
+  lineinfile:
+    dest: /etc/mysql/mariadb.conf.d/50-server.cnf
+    backup: no
+    regexp: '^#log-slave-updates'
+    line: 'log-slave-updates # modify by Ansible '
+  notify:
+    - reload mariadb
+
+
 - name: replica user
   mysql_user:
     name: "replica"
@@ -34,6 +68,24 @@
     priv:
       "*.*": "replication slave "
 
+#need to check some
+- name: get master status information to set on slave
+  mysql_query:
+      login_user: root
+      login_password: "{{ mysql_root_password }}"
+      query: show master status
+      single_transaction: true
+  register: result
+#  retries: 3
+#  delay: 30
+#  until: result.rowcount | int == 1
+#  failed_when: false
+
+- debug:
+    msg: "{{result}}"
+
+- meta: flush_handlers
+
 - name: stop slave
   mysql_query:
     login_user: root
@@ -41,30 +93,24 @@
     query: stop slave;
     single_transaction: true
 
-- name: get data
-  mysql_query:
-    login_user: root
-    login_password: "{{ mysql_root_password }}"
-    query: show master status
-    single_transaction: true
-  register: result
 
-- meta: flush_handlers
-
-
+#can not have 3 master directly => look cluster
+#use round actualy
 - name: register master
   mysql_query:
     login_user: root
-    login_password: "{{ rootSlave }}"
-    query: "CHANGE MASTER TO MASTER_HOST='{{master}}', MASTER_USER='replica', MASTER_PASSWORD='{{replicaPw}}', MASTER_LOG_FILE='{{result.query_result[0][0].File}}', MASTER_LOG_POS={{result.query_result[0][0].Position}};"
+    login_password: "{{ mariaDBSlave_password }}"
+    query: "CHANGE MASTER TO MASTER_HOST='{{ mariaDBMaster }}', MASTER_USER='replica', MASTER_PASSWORD='{{ replicaPw }}', MASTER_LOG_FILE='{{ result.query_result[0][0].File }}', MASTER_LOG_POS={{ result.query_result[0][0].Position }};"
     single_transaction: true
-  delegate_to: "{{slave}}"
+  delegate_to: "{{ mariaDBSlave }}"
 
 - name: start slave
   mysql_query:
     login_user: root
-    login_password: "{{ mysql_root_password }}"
+    login_password: "{{ mariaDBSlave_password }}"
     query: start slave;
     single_transaction: true
+  delegate_to: "{{ mariaDBSlave }}"
+
 
 

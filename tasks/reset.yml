@@ -1,24 +1,85 @@
-- name: RESET1
+
+- debug:
+    msg: "***************************RESET**************************************"
+
+#Slave
+- name: stop replica
   mysql_query:
     login_user: root
     login_password: "{{ mysql_root_password }}"
-    query: stop slave
+    query: stop slave;
     single_transaction: true
-- name: RESET2
+  when: reset_master is defined
+
+#Slave
+- name: reset replica
   mysql_query:
     login_user: root
     login_password: "{{ mysql_root_password }}"
-    query: reset slave
+    query: RESET slave ALL;
     single_transaction: true
-- name: RESET3
-  mysql_query:
+  when: reset_master is defined
+
+#master
+- name: dump DB
+  mysql_db:
     login_user: root
     login_password: "{{ mysql_root_password }}"
-    query: reset master
-    single_transaction: true
-- name: RESET4
-  mysql_query:
+    master_data: 1
+    name: all
+    single_transaction: false
+    state: dump
+    target: /tmp/dump.sql
+  when: reset_master is not defined
+
+#slave
+- name: synchronize db dump file
+  synchronize:
+    src: /tmp/dump.sql
+    dest: "/tmp/dump.sql"
+  register: result
+  delegate_to: "{{ reset_master | default(omit)}}"
+  when: reset_master is  defined
+
+#slave
+- name: restore DB
+  mysql_db:
     login_user: root
     login_password: "{{ mysql_root_password }}"
-    query: start slave
-    single_transaction: true
+    state: import
+    name: all
+    target: /tmp/dump.sql
+  when: reset_master is  defined
+
+#master
+- name: disable slave on master
+  set_fact:
+    slaves:  []
+  when: reset_master is not defined
+
+#slave
+- name: started mariadb
+  service: name=mariadb state=stopped
+  when: reset_master is not defined
+
+
+#slave
+- name: Start mariaddb with no privilege to restore password
+  command:  mysqld_safe --skip-grant-tables
+  async: 30
+  poll: 0
+  register: mysqld_job
+  when: reset_master is  defined
+
+#slave
+- name: Stop mariaddb
+  async_status:
+    jid: "{{ mysqld_job.ansible_job_id }}"
+    mode: cleanup
+  when: reset_master is  defined
+
+#slave
+- name: started mariadb
+  service: name=mariadb state=started
+  when: reset_master is  defined
+

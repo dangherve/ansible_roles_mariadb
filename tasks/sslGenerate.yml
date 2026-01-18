@@ -1,0 +1,51 @@
+
+#a retravailler ??
+- name: extract rndc key
+  shell: "grep secret /etc/bind/rndc.key |grep -o '\"[^\"]*\"' | tr -d '\"'"
+  register: dns_secret_cmd
+  delegate_to: "{{ dnsServer }}"
+
+- name: Install nsupdate
+  template:
+    src: nsupdate.conf.j2
+    dest: /etc/mysql/nsupdate.conf
+    owner: root
+    group: root
+    backup: yes
+    mode: "0600"
+
+- name: fetch vpn file
+  fetch:
+    src: /etc/bind/rndc.key
+    dest: /tmp/rndc.key
+    flat: true
+  delegate_to: "{{ dnsServer }}"
+
+- name: move bind key file
+  copy:
+    src: /tmp/rndc.key
+    dest:  /etc/mysql/rndc.key
+
+- name: add entry dns
+  shell: "
+    echo \"server 127.0.0.1\" > /tmp/update.txt; \
+    echo \"zone {{ zone }}\" >> /tmp/update.txt; \
+    echo \"update add {{ mariaDBMaster }} 3600 A {{ ipMaster }}\" >> /tmp/update.txt; \
+    echo \"send\" >> /tmp/update.txt; \
+    nsupdate -k /etc/bind/rndc.key -v /tmp/update.txt"
+  delegate_to: "{{ item }}"
+  with_items:
+    - "{{ dnsServer }}"
+    - "{{ dnsServer2 }}"
+
+
+
+- name: generate ssl
+  shell: "certbot certonly \
+    --dns-rfc2136 --dns-rfc2136-credentials /etc/mysql/nsupdate.conf \
+    --dns-rfc2136-propagation-seconds 30 --non-interactive \
+    --agree-tos --email {{ letsencrypt_email }} \
+     --domain {{ mariaDBName }} \
+     --expand"
+
+

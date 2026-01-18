@@ -2,6 +2,11 @@
 - debug:
     msg: "************************Initial configuration************************"
 
+- name: service should be started
+  service:
+    name: mariadb
+    state: started
+
 - name: Set MariaDB root password for 127.0.0.1, localhost
   mysql_user:
     name: root
@@ -57,17 +62,5 @@
     line: 'bind-address = 0.0.0.0 # modify by Ansible '
   notify:
     - reload mariadb
-
-- name: Enable phpmyadmin
-  file:
-   src: /etc/phpmyadmin/apache.conf
-   dest: /etc/apache2/conf-enabled/phpmyadmin.conf
-   state: link
-  when: ApachePhpMyadmin is defined
-  notify: reload apache
-
-
-- meta: flush_handlers
-
 
 

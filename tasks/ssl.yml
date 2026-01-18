@@ -24,18 +24,23 @@
     - /etc/letsencrypt/live
     - /etc/letsencrypt/archive
 
-
 - name: File
   debug:
-    msg: "{{ ssl_dir }}{{ mariaDBmaster }}/privkey.pem"
+    msg: "{{ ssl_dir }}{{ mariaDBName }}/privkey.pem"
+
+- name: Adding user mariadb
+  user:
+    name: mysql
+    group: ssl-cert
+    append: yes
+
 
 - name: Set private key permissions
   file:
-    path: "{{ ssl_dir }}{{ mariaDBmaster }}/privkey.pem"
+    path: "{{ ssl_dir }}{{ mariaDBName }}/privkey.pem"
     mode: "0640"
+    group: ssl-cert
     follow: true
-  become: yes
-
 
 - name: ssl-ca
   lineinfile:
@@ -51,7 +56,7 @@
     dest: /etc/mysql/mariadb.conf.d/50-server.cnf
     backup: no
     regexp: 'ssl-cert'
-    line: 'ssl-cert = {{ ssl_dir }}{{ mariaDBmaster }}/fullchain.pem # modify by Ansible'
+    line: 'ssl-cert = {{ ssl_dir }}{{ mariaDBName }}/fullchain.pem # modify by Ansible'
   notify:
     - reload mariadb
 
@@ -60,12 +65,9 @@
     dest: /etc/mysql/mariadb.conf.d/50-server.cnf
     backup: no
     regexp: 'ssl-key'
-    line: 'ssl-key = {{ ssl_dir }}{{ mariaDBmaster }}/privkey.pem # modify by Ansible'
+    line: 'ssl-key = {{ ssl_dir }}{{ mariaDBName }}/privkey.pem # modify by Ansible'
   notify:
     - reload mariadb
 
 - name: started mariadb
   service: name=mariadb state=started
-
-
-

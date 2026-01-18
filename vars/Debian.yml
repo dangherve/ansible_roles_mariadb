@@ -1,9 +1,20 @@
 ---
 
 mariadb_packages:
+  - debconf-utils
   - mariadb-server
-  - phpmyadmin
   - python3-mysqldb
+  - python3-pymysql
+  - python3-certbot-dns-rfc2136
+
+phpmyadmin_packages:
+  - phpmyadmin
 
 mariadb_socket: /run/mysqld/mysqld.sock
+
+ssl_dir: /etc/letsencrypt/live/
+
+#to test wich one is to keep
+config_file: /etc/dbconfig-common/phpmyadmin.conf
+config_file2: /etc/phpmyadmin/config-db.php
 

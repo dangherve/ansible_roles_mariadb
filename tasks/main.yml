@@ -3,57 +3,19 @@
 - name: Include variables depending on OS family
   include_vars: " {{ ansible_os_family | default('default') }}.yml"
 
-#- include_tasks: debian.yml
-#  when: ansible_os_family == 'Debian'
 
-#- include_tasks: initialConfiguration.yml
+- include_tasks: debian.yml
+  when: ansible_os_family == 'Debian'
 
+- include_tasks: mariadbConfiguration.yml
 
-#- include_tasks: reset.yml
-#  when: duplication is defined
+- include_tasks: phpmyadminConfiguration.yml
 
-#- include_tasks: duplication.yml
-#  when: duplication is defined
-
-
-#- name: reload mariadb
-#  service: name=mariadb state=restarted
-
-#ssl-ca = /etc/mysql/cacert.pem
-#ssl-cert = /etc/mysql/server-cert.pem
-#ssl-key = /etc/mysql/server-key.pem
-
+- include_tasks: sslGenerate.yml
+  when: sslToGenerate is defined
 
 - include_tasks: ssl.yml
 
-
-- meta: flush_handlers
-
-- name: get data
-  mysql_query:
-    login_user: root
-    login_password: "{{ mysql_root_password }}"
-    query: show slave status
-    single_transaction: true
-  register: result
-
-- debug:
-    msg: "Last_IO_Error: {{result.query_result[0][0].Last_IO_Error}}"
-
-- debug:
-    msg: "Slave_IO_Running: {{result.query_result[0][0].Slave_IO_Running}}"
-
-- debug:
-    msg: "Slave_SQL_Running: {{result.query_result[0][0].Slave_SQL_Running}}"
-
-- name: get data
-  mysql_query:
-    login_user: root
-    login_password: "{{ mysql_root_password }}"
-    query: show REPLICA status
-    single_transaction: true
-  register: result
-
-- debug:
-    msg: ": {{result}}"
+#look for galera
+- include_tasks: duplication.yml
 
