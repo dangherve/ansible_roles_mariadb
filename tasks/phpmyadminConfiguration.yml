@@ -23,26 +23,48 @@
     state: import
     target: /usr/share/phpmyadmin/sql/create_tables.sql
 
+
 - name: configure db phpmyadmin
   lineinfile:
-    dest: "{{ config_file }}"
+    dest: "{{ config_file2 }}"
     backup: no
-    regexp: '^dbc_dbname='
-    line: "dbc_dbname='{{ phpmyadmin_db_name }}' # modify by Ansible "
+    regexp: '^$dbname='
+    line: "$dbname='{{ phpmyadmin_db_name }}'; # modify by Ansible "
 
 - name: configure db user
   lineinfile:
-    dest: "{{ config_file }}"
+    dest: "{{ config_file2 }}"
     backup: no
-    regexp: '^dbc_dbuser='
-    line: "dbc_dbuser='{{ phpmyadmin_db_user }}' # modify by Ansible "
+    regexp: '^$dbuser='
+    line: "$dbuser='{{ phpmyadmin_db_user }}'; # modify by Ansible "
 
 - name: configure db pass
   lineinfile:
-    dest: "{{ config_file }}"
+    dest: "{{ config_file2 }}"
     backup: no
-    regexp: '^dbc_dbpass='
-    line: "dbc_dbpass='{{ phpmyadmin_db_password }}' # modify by Ansible "
+    regexp: '^$dbpass='
+    line: "$dbpass='{{ phpmyadmin_db_password }}'; # modify by Ansible "
+
+#- name: configure db phpmyadmin
+#  lineinfile:
+#    dest: "{{ config_file }}"
+#    backup: no
+#    regexp: '^dbc_dbname='
+#    line: "dbc_dbname='{{ phpmyadmin_db_name }}' # modify by Ansible "
+
+#- name: configure db user
+#  lineinfile:
+#    dest: "{{ config_file }}"
+#    backup: no
+#    regexp: '^dbc_dbuser='
+#    line: "dbc_dbuser='{{ phpmyadmin_db_user }}' # modify by Ansible "
+
+#- name: configure db pass
+#  lineinfile:
+#    dest: "{{ config_file }}"
+#    backup: no
+#    regexp: '^dbc_dbpass='
+#    line: "dbc_dbpass='{{ phpmyadmin_db_password }}' # modify by Ansible "
 
 - name: Enable phpmyadmin
   file:
